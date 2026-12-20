@@ -72,7 +72,8 @@ function setup() {
 test('Inoreader: полный сценарий / full flow', async (t) => {
   const { w, io, $ } = setup();
   await sleep(200);
-  const [main, next] = w.document.querySelectorAll('.tmx-fab button');
+  const main = $('.tmx-fab .tmx-fab-save');
+  const next = $('.tmx-fab .tmx-fab-skip');
 
   await t.test('кнопки видны, ничего не открыто / buttons visible, nothing open', () => {
     assert.equal($('.tmx-fab').style.display, 'flex');
@@ -90,6 +91,14 @@ test('Inoreader: полный сценарий / full flow', async (t) => {
 
   await t.test('следующие записи подгружаются заранее / upcoming entries are prefetched', () => {
     assert.ok(io.requests.some((u) => u.includes('gone.tumblr.com')));
+  });
+
+  await t.test('фото-папка: кнопка «открыть пост» открывает без перехода / photo folder: open-post button, no advance', () => {
+    const tabBtn = $('.tmx-fab .tmx-fab-tab');
+    assert.equal(tabBtn.style.display, 'flex');
+    tabBtn.click();
+    assert.equal(io.opened.at(-1), 'https://someblog.tumblr.com/post/831719253556248576');
+    assert.notEqual($('#article_1 .article_full_contents').style.display, 'none', 'запись осталась открытой / entry stays open');
   });
 
   main.click();
@@ -131,6 +140,7 @@ test('Inoreader: полный сценарий / full flow', async (t) => {
   await t.test('обычная лента: открыть пост без автоперехода / regular feed: open post, no auto-advance', async () => {
     assert.equal($('#article_4 .tmx-box'), null);
     assert.equal(main.classList.contains('tmx-normal'), true);
+    assert.equal($('.tmx-fab .tmx-fab-tab').style.display, 'none', 'без дубля в обычной ленте / no duplicate in regular feeds');
     main.click();
     await sleep(50);
     assert.equal(io.opened.at(-1), 'https://news.example/x');
