@@ -3,6 +3,12 @@
 Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), версии — [SemVer](https://semver.org/lang/ru/).
 Format: Keep a Changelog; versioning: SemVer.
 
+## [2.1.0] — 2026-12-20
+
+### Добавлено / Added
+- В фото-папках над синей кнопкой — маленькая зелёная кнопка ↗ «открыть пост в новой вкладке»: открывает пост и остаётся на текущей записи. В обычных лентах не показывается — там пост открывает основная кнопка.
+  In photo folders, a small green ↗ button above the blue one opens the post in a new tab without moving on. Hidden in regular feeds, where the main button already does this.
+
 ## [2.0.0] — 2026-11-13
 
 ### Изменено / Changed

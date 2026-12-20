@@ -2,7 +2,7 @@
 // @name            Inoreader: inline photos & quick navigation
 // @name:ru         Inoreader: фото прямо в ленте и быстрая навигация
 // @namespace       https://github.com/Rolarn/Tamper-scripts
-// @version         2.0.0
+// @version         2.1.0
 // @description     Floating buttons for the whole Inoreader. In photo folders, shows the full-size photo from the post instead of the empty entry body, with a "save and next" button.
 // @description:ru  Плавающие кнопки во всём Inoreader. В фото-папках вместо пустого тела записи показывает фото из поста в максимальном размере и кнопку «сохранить и дальше».
 // @author          Rolarn

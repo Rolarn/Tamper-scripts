@@ -2,7 +2,7 @@
 // @name            Inoreader: inline photos & quick navigation
 // @name:ru         Inoreader: фото прямо в ленте и быстрая навигация
 // @namespace       https://github.com/Rolarn/Tamper-scripts
-// @version         2.0.0
+// @version         2.1.0
 // @description     Floating buttons for the whole Inoreader. In photo folders, shows the full-size photo from the post instead of the empty entry body, with a "save and next" button.
 // @description:ru  Плавающие кнопки во всём Inoreader. В фото-папках вместо пустого тела записи показывает фото из поста в максимальном размере и кнопку «сохранить и дальше».
 // @author          Rolarn
@@ -108,6 +108,8 @@
     .tmx-fab .tmx-fab-save { background: #1a73e8; }
     .tmx-fab .tmx-fab-save.tmx-normal { background: #00897b; }
     .tmx-fab .tmx-fab-skip { background: rgba(60,60,60,.88); }
+    .tmx-fab .tmx-fab-tab { background: #00897b; width: 48px; height: 48px; align-self: center; }
+    .tmx-fab .tmx-fab-tab svg { width: 24px; height: 24px; }
     .tmx-fab button[disabled] { opacity: .4; }
     .tmx-fab button:active { transform: scale(.93); }
     .tmx-toast { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 2147483647;
@@ -574,6 +576,7 @@
   // ---------- Плавающие кнопки / Floating buttons ----------
   let fab = null;
   let fabMain = null;
+  let fabTab = null;
   let busy = false;
 
   const icon = (cls, paths) =>
@@ -584,15 +587,26 @@
   // "Save" mode: a photo folder and the photo was fetched (or is still loading).
   const photoMode = (art) => isPhotoArt(art) && state.get(art)?.status !== 'err';
 
+  // Открыть пост записи в новой вкладке, без перехода к следующей записи.
+  // Open the entry's post in a new tab, without moving to the next entry.
+  function openPostInTab(art) {
+    const url = linkOf(art);
+    if (!url) { toast('У записи нет ссылки'); return; }
+    if (!window.open(url, '_blank')) art.querySelector('a[id^="burl_"]')?.click();
+  }
+
+  function onTabTap() {
+    const art = currentOpen();
+    if (art) openPostInTab(art);
+  }
+
   async function onMainTap() {
     const art = currentOpen();
     if (!art) return;
     if (!photoMode(art)) {
       // Обычные ленты: открыть пост в новой вкладке, как тап по заголовку.
       // Regular feeds: open the post in a new tab, like tapping the title.
-      const url = linkOf(art);
-      if (!url) { toast('У записи нет ссылки'); return; }
-      if (!window.open(url, '_blank')) art.querySelector('a[id^="burl_"]')?.click();
+      openPostInTab(art);
       return;
     }
     const st = state.get(art);
@@ -629,6 +643,11 @@
       fab.appendChild(b);
       return b;
     };
+    // В фото-папках синяя кнопка сохраняет, поэтому «открыть пост» — отдельная кнопка над ней.
+    // In photo folders the blue button saves, so "open post" is a separate button above it.
+    fabTab = add('tmx-fab-tab', 'Открыть пост в новой вкладке',
+      icon('', '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
+      onTabTap);
     fabMain = add('tmx-fab-save', 'Сохранить и дальше / открыть пост',
       icon('tmx-ic-save', '<path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/>') +
       icon('tmx-ic-open', '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
@@ -651,6 +670,9 @@
       disabled = !linkOf(art);
     }
     setDisabled(fabMain, disabled);
+    // В обычных лентах пост открывает сама первая кнопка — вторая такая же не нужна.
+    // In regular feeds the main button already opens the post, so no duplicate there.
+    setDisplay(fabTab, art && photo && linkOf(art) ? 'flex' : 'none');
   }
 
   // ---------- Слежение за страницей / Page watching ----------
