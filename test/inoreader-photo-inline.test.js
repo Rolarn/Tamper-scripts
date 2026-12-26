@@ -14,7 +14,7 @@ const entry = (id, href, tags) => `<div id="article_${id}" class="ar" data-tags=
   <div class="article_header"><div class="article_header_text"><a id="burl_${id}" href="${href}"><span class="article_header_title">Title ${id}</span></a></div></div>
   <div class="article_full_contents" style="display:none"></div></div>`;
 
-function setup() {
+function setup(src = SRC) {
   const dom = new JSDOM(`<body><div id="reader_pane">
     ${entry(1, 'https://someblog.tumblr.com/post/831719253556248576', PHOTO)}
     ${entry(2, 'https://gone.tumblr.com/post/111111222222', PHOTO)}
@@ -65,7 +65,7 @@ function setup() {
     fc.style.display = '';
   });
 
-  w.eval(SRC);
+  w.eval(src);
   return { w, io, $: (s) => w.document.querySelector(s) };
 }
 
@@ -156,5 +156,70 @@ test('Inoreader: полный сценарий / full flow', async (t) => {
     assert.equal(mutations, 0);
   });
 
+  w.close();
+});
+
+// ---------- Перескоки и кнопка «назад» (2.2.0) / Jumps and the back button (2.2.0) ----------
+
+// jsdom не создаёт «настоящих» кликов — для этих тестов проверку isTrusted снимаем.
+// jsdom cannot create trusted clicks, so the isTrusted check is lifted for these tests.
+const TRUSTING_SRC = SRC.replaceAll('e.isTrusted', 'true');
+
+function tapTitle(w, id) {
+  const a = w.document.getElementById('burl_' + id);
+  a.dispatchEvent(new w.Event('pointerdown', { bubbles: true }));
+  a.dispatchEvent(new w.MouseEvent('mouseup', { bubbles: true, cancelable: true })); // Inoreader раскрывает / Inoreader expands
+  a.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+}
+
+const isOpenEntry = ($, id) => $(`#article_${id} .article_full_contents`).style.display !== 'none';
+
+test('Тап по заголовку свёрнутой записи открывает её, а не следующую / tapping a collapsed title opens that entry, not the next', async () => {
+  const { w, $ } = setup(TRUSTING_SRC);
+  await sleep(100);
+  tapTitle(w, 1);
+  await sleep(500);
+  assert.equal(isOpenEntry($, 1), true);
+  assert.equal(isOpenEntry($, 2), false);
+  w.close();
+});
+
+test('Тап по заголовку уже открытой записи — пост и следующая запись / tapping an open title opens the post and moves on', async () => {
+  const { w, $ } = setup(TRUSTING_SRC);
+  await sleep(100);
+  $('.tmx-fab .tmx-fab-skip').click(); // открыть первую запись / open the first entry
+  await sleep(300);
+  tapTitle(w, 1);
+  await sleep(500);
+  assert.equal(isOpenEntry($, 2), true);
+  w.close();
+});
+
+test('Кнопка «предыдущая запись» / previous-entry button', async () => {
+  const { w, $ } = setup();
+  await sleep(100);
+  const prev = $('.tmx-fab .tmx-fab-prev');
+  const next = $('.tmx-fab .tmx-fab-skip');
+  assert.equal(prev.disabled, true, 'ничего не открыто / nothing open');
+  next.click();
+  await sleep(300);
+  assert.equal(prev.disabled, true, 'первая запись / first entry');
+  next.click();
+  await sleep(300);
+  assert.equal(isOpenEntry($, 2), true);
+  assert.equal(prev.disabled, false);
+  prev.click();
+  await sleep(300);
+  assert.equal(isOpenEntry($, 1), true);
+  assert.equal(isOpenEntry($, 2), false);
+  w.close();
+});
+
+test('Кнопки: квадратная зона нажатия с кружком внутри / buttons: square hit area with a circle inside', async () => {
+  const { w } = setup();
+  await sleep(100);
+  const buttons = [...w.document.querySelectorAll('.tmx-fab button')];
+  assert.deepEqual(buttons.map((b) => b.className.split(' ')[0]), ['tmx-fab-tab', 'tmx-fab-prev', 'tmx-fab-save', 'tmx-fab-skip']);
+  for (const b of buttons) assert.ok(b.querySelector(':scope > .tmx-dot > svg'), b.className);
   w.close();
 });

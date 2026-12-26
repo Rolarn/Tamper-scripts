@@ -3,6 +3,21 @@
 Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), версии — [SemVer](https://semver.org/lang/ru/).
 Format: Keep a Changelog; versioning: SemVer.
 
+## [2.2.0] — 2026-12-26
+
+### Исправлено / Fixed
+- Тап по записи иногда открывал следующую за ней. Главная причина: Inoreader раскрывает запись уже при отпускании пальца, раньше клика, и скрипт принимал тап по заголовку свёрнутой записи за «тап по заголовку открытой записи» (открыть пост и перейти дальше). Теперь учитывается, была ли запись открыта до касания.
+  Tapping an entry sometimes opened the next one: Inoreader expands entries on mouseup, before click, so a tap on a collapsed entry's title was taken for a tap on an open one. The open state is now taken before the touch.
+- Убрано запасное нажатие клавиши J при переходе: если Inoreader подгружал текст записи дольше секунды, оно перелистывало ещё на одну запись.
+  Removed the J-key fallback, which skipped one more entry when Inoreader loaded an entry slowly.
+
+### Добавлено / Added
+- Кнопка ← «предыдущая запись». / Previous-entry button.
+
+### Изменено / Changed
+- Кнопки аккуратнее: кружки 44 px вместо 58 px в прозрачных квадратных зонах нажатия 56×56, стоящих вплотную и выровненных по центру.
+  Neater buttons: 44 px circles (was 58 px) inside touching, centred 56×56 transparent hit areas.
+
 ## [2.1.0] — 2026-12-20
 
 ### Добавлено / Added
