@@ -2,7 +2,7 @@
 // @name            Inoreader: inline photos & quick navigation
 // @name:ru         Inoreader: фото прямо в ленте и быстрая навигация
 // @namespace       https://github.com/Rolarn/Tamper-scripts
-// @version         2.1.0
+// @version         2.2.0
 // @description     Floating buttons for the whole Inoreader. In photo folders, shows the full-size photo from the post instead of the empty entry body, with a "save and next" button.
 // @description:ru  Плавающие кнопки во всём Inoreader. В фото-папках вместо пустого тела записи показывает фото из поста в максимальном размере и кнопку «сохранить и дальше».
 // @author          Rolarn
@@ -97,21 +97,29 @@
                background: #1a73e8; color: #fff; cursor: pointer; touch-action: manipulation; }
     .tmx-btn.tmx-small { min-height: 36px; font-size: 14px; padding: 0 12px; margin-top: 6px; }
     .tmx-btn[disabled] { opacity: .5; }
+    /* Кнопка — прозрачная квадратная зона нажатия 56×56, внутри — кружок 44 px.
+       Зоны стоят вплотную: промахнуться между кнопками нельзя.
+       Each button is a transparent 56×56 square hit area with a 44 px circle inside.
+       The squares touch, so there is no dead gap between buttons. */
     .tmx-fab { position: fixed; right: ${FAB_RIGHT}px; bottom: ${FAB_BOTTOM}px; z-index: 2147483000;
-               display: none; flex-direction: column; gap: 14px; }
-    .tmx-fab button { width: 58px; height: 58px; border-radius: 50%; border: none; padding: 0; cursor: pointer;
-               display: flex; align-items: center; justify-content: center; color: #fff;
-               box-shadow: 0 2px 8px rgba(0,0,0,.45); -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-    .tmx-fab button svg { width: 28px; height: 28px; pointer-events: none; }
+               display: none; flex-direction: column; align-items: center; gap: 0; }
+    .tmx-fab button { width: 56px; height: 56px; margin: 0; padding: 0; border: none; background: transparent;
+               display: flex; align-items: center; justify-content: center; cursor: pointer;
+               -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    .tmx-fab .tmx-dot { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center;
+               justify-content: center; color: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4);
+               transition: transform .08s ease-out, opacity .15s; pointer-events: none; }
+    .tmx-fab svg { width: 22px; height: 22px; }
     .tmx-fab .tmx-ic-open, .tmx-fab .tmx-normal .tmx-ic-save { display: none; }
     .tmx-fab .tmx-normal .tmx-ic-open { display: block; }
-    .tmx-fab .tmx-fab-save { background: #1a73e8; }
-    .tmx-fab .tmx-fab-save.tmx-normal { background: #00897b; }
-    .tmx-fab .tmx-fab-skip { background: rgba(60,60,60,.88); }
-    .tmx-fab .tmx-fab-tab { background: #00897b; width: 48px; height: 48px; align-self: center; }
-    .tmx-fab .tmx-fab-tab svg { width: 24px; height: 24px; }
-    .tmx-fab button[disabled] { opacity: .4; }
-    .tmx-fab button:active { transform: scale(.93); }
+    .tmx-fab .tmx-fab-save .tmx-dot { background: #1a73e8; }
+    .tmx-fab .tmx-fab-save.tmx-normal .tmx-dot,
+    .tmx-fab .tmx-fab-tab .tmx-dot { background: #00897b; }
+    .tmx-fab .tmx-fab-prev .tmx-dot,
+    .tmx-fab .tmx-fab-skip .tmx-dot { background: rgba(60,60,60,.88); }
+    .tmx-fab button[disabled] { cursor: default; }
+    .tmx-fab button[disabled] .tmx-dot { opacity: .4; }
+    .tmx-fab button:active:not([disabled]) .tmx-dot { transform: scale(.9); }
     .tmx-toast { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); z-index: 2147483647;
                background: rgba(0,0,0,.82); color: #fff; font: 14px sans-serif; padding: 7px 13px; border-radius: 8px;
                pointer-events: none; max-width: 90vw; text-align: center; }
@@ -395,6 +403,12 @@
     return n;
   }
 
+  function prevArticle(art) {
+    let n = art.previousElementSibling;
+    while (n && !n.classList.contains('ar')) n = n.previousElementSibling;
+    return n;
+  }
+
   function currentOpen() {
     let first = null;
     for (const fc of document.querySelectorAll('.ar > .article_full_contents')) {
@@ -413,23 +427,22 @@
     el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }));
   }
 
-  function pressKey(key, code) {
-    for (const type of ['keydown', 'keyup']) {
-      document.body.dispatchEvent(new KeyboardEvent(type, {
-        key, code: 'Key' + key.toUpperCase(), keyCode: code, which: code, bubbles: true, cancelable: true,
-      }));
-    }
-  }
-
+  // Без запасного нажатия клавиши J: пока Inoreader подгружает текст записи, она ещё «не открыта»,
+  // и запасной J перелистывал ещё на одну запись — одна из причин перескоков.
+  // No J-key fallback: while Inoreader loads an entry's body it does not look open yet, and the
+  // fallback J skipped one more entry — one of the causes of jumps.
   function goNext(art) {
     const next = nextArticle(art);
     if (!next) { toast('Дальше записей пока нет — прокрутите список'); return; }
     openArticle(next);
-    // Запасной способ — горячая клавиша J, если за секунду ничего не открылось.
-    // Fallback: the J hotkey if nothing opened within a second.
-    setTimeout(() => {
-      if (next.isConnected && art.isConnected && !isOpen(next) && isOpen(art)) pressKey('j', 74);
-    }, 1200);
+  }
+
+  // Предыдущая запись. Она уже была открыта, а значит, уже прочитана: ничего нового не отмечается.
+  // Previous entry. It was opened before, so it is already read: nothing new gets marked.
+  function goPrev(art) {
+    const prev = prevArticle(art);
+    if (!prev) { toast('Это первая запись'); return; }
+    openArticle(prev);
   }
 
   // Ничего не открыто: открываем первую видимую запись. / Nothing open: open the first visible entry.
@@ -577,6 +590,7 @@
   let fab = null;
   let fabMain = null;
   let fabTab = null;
+  let fabPrev = null;
   let busy = false;
 
   const icon = (cls, paths) =>
@@ -628,6 +642,11 @@
     if (art) goNext(art); else goFirst();
   }
 
+  function onPrevTap() {
+    const art = currentOpen();
+    if (art) goPrev(art);
+  }
+
   function ensureFab() {
     if (fab) return;
     fab = document.createElement('div');
@@ -638,7 +657,7 @@
       b.type = 'button';
       b.className = cls;
       b.setAttribute('aria-label', label);
-      b.innerHTML = html;
+      b.innerHTML = `<span class="tmx-dot">${html}</span>`;
       b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); onClick(); });
       fab.appendChild(b);
       return b;
@@ -648,6 +667,7 @@
     fabTab = add('tmx-fab-tab', 'Открыть пост в новой вкладке',
       icon('', '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
       onTabTap);
+    fabPrev = add('tmx-fab-prev', 'Предыдущая запись', icon('', '<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>'), onPrevTap);
     fabMain = add('tmx-fab-save', 'Сохранить и дальше / открыть пост',
       icon('tmx-ic-save', '<path d="M12 4v11"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/>') +
       icon('tmx-ic-open', '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>'),
@@ -673,6 +693,7 @@
     // В обычных лентах пост открывает сама первая кнопка — вторая такая же не нужна.
     // In regular feeds the main button already opens the post, so no duplicate there.
     setDisplay(fabTab, art && photo && linkOf(art) ? 'flex' : 'none');
+    setDisabled(fabPrev, !(art && prevArticle(art)));
   }
 
   // ---------- Слежение за страницей / Page watching ----------
@@ -703,11 +724,25 @@
   scan();
 
   // ---------- Тап по заголовку в фото-папке / Title tap in a photo folder ----------
+  // Считаем это «тапом по заголовку открытой записи», только если запись была открыта ещё ДО
+  // касания. Inoreader раскрывает запись уже на mouseup, раньше click, — без этой проверки тап по
+  // заголовку свёрнутой записи открывал её и тут же перелистывал на следующую (главный перескок).
+  // Count it as a "tap on an open entry's title" only if the entry was open BEFORE the touch.
+  // Inoreader expands entries on mouseup, before click; without this check a tap on a collapsed
+  // entry's title opened it and immediately jumped to the next one (the main jump bug).
   if (TITLE_TAP_NEXT) {
+    let tapStart = null; // { art, wasOpen }
+    document.addEventListener('pointerdown', (e) => {
+      const art = e.target.closest?.('a[id^="burl_"]')?.closest('.ar');
+      tapStart = art ? { art, wasOpen: isOpen(art) } : null;
+    }, { capture: true, passive: true });
     document.addEventListener('click', (e) => {
       if (!e.isTrusted) return;
       const art = e.target.closest?.('a[id^="burl_"]')?.closest('.ar');
-      if (!art || !isOpen(art) || !isPhotoArt(art)) return;
+      const started = tapStart;
+      tapStart = null;
+      if (!art || !started || started.art !== art || !started.wasOpen) return;
+      if (!isOpen(art) || !isPhotoArt(art)) return;
       setTimeout(() => goNext(art), 200);
     }, true);
   }
