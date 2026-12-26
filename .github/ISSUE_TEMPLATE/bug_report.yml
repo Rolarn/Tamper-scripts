@@ -9,6 +9,7 @@ body:
       options:
         - Inoreader — фото прямо в ленте
         - Видеоплееры — громкость и перемотка
+        - Картинки по размеру экрана
     validations:
       required: true
   - type: input
