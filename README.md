@@ -13,6 +13,7 @@
 |---|---|---|---|
 | [Inoreader: фото прямо в ленте](scripts/inoreader-photo-inline) | Фото из поста прямо в Inoreader, кнопки «сохранить и дальше», «открыть пост», «предыдущая/следующая запись» | 2.2.0 | [⬇ Установить](https://raw.githubusercontent.com/Rolarn/Tamper-scripts/main/scripts/inoreader-photo-inline/inoreader-photo-inline.user.js) |
 | [Видеоплееры: громкость 100% и перемотка](scripts/video-player-tweaks) | Перемотка двойным тапом, как в YouTube, и свайпы перемотки, яркости и громкости, как в MX Player, кнопка «открыть в MX Player», без автозапуска на reactor; сайты не могут занизить громкость | 2.6.0 | [⬇ Установить](https://raw.githubusercontent.com/Rolarn/Tamper-scripts/main/scripts/video-player-tweaks/video-player-tweaks.user.js) |
+| [Картинки по размеру экрана](scripts/image-fit) | Картинка, открытая по прямой ссылке, вписывается в экран; тап — исходный размер | 1.0.0 | [⬇ Установить](https://raw.githubusercontent.com/Rolarn/Tamper-scripts/main/scripts/image-fit/image-fit.user.js) |
 
 ## Установка / Install
 
