@@ -2,7 +2,7 @@
 // @name            Video players: volume 100% & double-tap seek
 // @name:ru         Видеоплееры: громкость 100% и перемотка двойным тапом
 // @namespace       https://github.com/Rolarn/Tamper-scripts
-// @version         2.6.0
+// @version         2.6.1
 // @description     Stops websites from lowering video/audio volume and adds touch gestures to any HTML5 video: YouTube-style double-tap seek and MX Player-style swipes for seeking, brightness and volume, plus a button to open the video in MX Player.
 // @description:ru  Не даёт сайтам занижать громкость и добавляет любому HTML5-видео жесты: перемотку двойным тапом, как в YouTube, свайпы перемотки, яркости и громкости, как в MX Player, и кнопку «открыть в MX Player».
 // @author          Rolarn
@@ -196,6 +196,9 @@
   // Видео под пальцем: видимое; если несколько — самое большое.
   // Video under the finger: visible; the largest one if several overlap.
   function videoAt(x, y) {
+    // Открыт просмотрщик картинок (скрипт image-fit) — видео под ним не трогаем.
+    // The image viewer (image-fit script) is open: leave the videos underneath alone.
+    if (document.documentElement.classList.contains('tmx-viewer-open')) return null;
     let best = null;
     let bestArea = 0;
     for (const v of document.getElementsByTagName('video')) {
@@ -828,7 +831,8 @@
     new MutationObserver((records) => {
       for (const r of records) for (const n of r.addedNodes) scanNode(n);
     }).observe(document, { childList: true, subtree: true });
-    scanNode(document.documentElement);
+    // При document-start разметки может ещё не быть. / At document-start there may be no markup yet.
+    if (document.documentElement) scanNode(document.documentElement);
 
     // Запуск не по вашему действию — сразу пауза; видео, которые вы уже запускали, не трогаем.
     // A start you did not trigger is paused at once; videos you already started are left alone.

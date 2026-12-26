@@ -601,3 +601,11 @@ test('Reactor: после первого запуска встроенные к�
   const btn = bigPlay(p);
   assert.equal(btn.style.display, 'none');
 });
+
+test('Открыт просмотрщик картинок — жесты видео под ним молчат (2.6.1) / gestures ignore videos under the image viewer', async () => {
+  const { w, v, tap } = seekPage();
+  w.document.documentElement.classList.add('tmx-viewer-open');
+  tap(350, 100); await sleep(50); tap(350, 100);
+  await sleep(120);
+  assert.equal(v.currentTime, 50);
+});

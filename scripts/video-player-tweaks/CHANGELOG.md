@@ -3,6 +3,14 @@
 Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), версии — [SemVer](https://semver.org/lang/ru/).
 Format: Keep a Changelog; versioning: SemVer.
 
+## [2.6.1] — 2026-12-26
+
+### Исправлено / Fixed
+- reactor.cc: если скрипт стартовал раньше разметки страницы, он падал с ошибкой, и запрет автозапуска с большой кнопкой ▶ не работали.
+  reactor.cc: starting before any markup existed threw an error, disabling autoplay blocking and the big ▶ button.
+- Жесты не срабатывают на видео под просмотрщиком картинок из скрипта image-fit.
+  Gestures ignore videos underneath the image-fit viewer.
+
 ## [2.6.0] — 2026-11-27
 
 ### Добавлено / Added
